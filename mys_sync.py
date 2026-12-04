@@ -96,8 +96,8 @@ def convert_character(data):
         return None
     metadata = json.loads(path.read_text(encoding="utf-8"))
     avatar = AVATARS[role_id]
-    # 克拉蕾的米游社面板没有攻击力，不能按普通角色判作详情缺失。
-    required_properties = {1, 3} if role_id == "1611" else {1, 2, 3}
+    # 锋御角色的米游社面板没有攻击力，仍须完整返回生命值和防御力。
+    required_properties = {1, 3} if metadata["Specialty"]["Id"] == 7 else {1, 2, 3}
     if not required_properties.issubset(
         {int(p["property_id"]) for p in data.get("properties", [])}
     ):

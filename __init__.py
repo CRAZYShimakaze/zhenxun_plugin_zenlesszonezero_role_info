@@ -24,12 +24,14 @@ from nonebot.plugin import PluginMetadata
 from nonebot_plugin_apscheduler import scheduler
 
 from zhenxun.configs.utils import PluginExtraData
+from zhenxun.services.log import logger
 #from zhenxun.plugins.call import capture
 from zhenxun.utils.enum import PluginType
 from zhenxun.utils.exception import AllURIsFailedError
 
 # 金币扣费装饰器已停用
 from .utils.panel_ranks import get_panel_ranks
+from .battle_records import BATTLE_COMMAND_PATTERN, build_battle_report, parse_battle_command
 from .data_source.draw_artifact_card import draw_artifact_card
 from .data_source.draw_recommend_card import gen_artifact_recommend
 from .data_source.draw_role_rank_card import draw_role_rank_card
@@ -60,6 +62,8 @@ __plugin_meta__ = PluginMetadata(
         绝区零解绑
         XX面板 (例:星见雅面板、星见雅面板@CRAZYShimakaze、星见雅面板104442596)
         米游社更新绝区零面板
+        式舆 / 式舆上期
+        危局 / 危局上期
         更新/刷新绝区零面板 (uid)
         绝区零角色排行
         XX排行默认查评分 (例:星见雅排行、星见雅评分排行)
@@ -72,7 +76,7 @@ __plugin_meta__ = PluginMetadata(
     """.strip(),
     extra=PluginExtraData(
         author="CRAZYSHIMAKAZE",
-        version="0.2.13",
+        version="0.2.14",
         plugin_type=PluginType.NORMAL,
     ).to_dict(),
 )
@@ -125,6 +129,8 @@ nickname_json = load_json(path=f"{json_path}/nickname.json")
 client = httpx.AsyncClient(timeout=120)
 
 mys_update_panel = on_command("米游社更新绝区零面板", priority=3, block=True)
+battle_record = on_regex(BATTLE_COMMAND_PATTERN, priority=3, block=True)
+_battle_record_users: set[int] = set()
 _mys_panel_users: set[int] = set()
 _mys_panel_uids: set[str] = set()
 
@@ -212,6 +218,78 @@ async def _update_panel_from_mys(event: MessageEvent) -> str | Message:
 async def _handle_mys_update_panel(event: MessageEvent):
     result = await _update_panel_from_mys(event)
     await mys_update_panel.finish(MessageSegment.reply(event.message_id) + result)
+
+
+async def _query_battle_record(event: MessageEvent) -> str | MessageSegment:
+    query = parse_battle_command(event.get_plaintext())
+    if query is None:
+        return "请使用「式舆」或「危局」，可在前后加「上期」"
+    if event.user_id in _battle_record_users:
+        return "你的绝区零战绩正在查询中，请稍候"
+    try:
+        from ..mys_sign.data_store import load_user
+        from ..mys_sign.mys_api import MysAPI
+        from .mys_sync import get_uid_binding, select_zzz_role
+
+        user = load_user(event.user_id)
+        if not user:
+            return "请先发送「扫码登录」绑定米游社账号"
+        role = select_zzz_role(user, get_uid_binding(event.user_id))
+    except ValueError as error:
+        return str(error)
+    except Exception:
+        return "读取米游社账号或绝区零绑定信息失败，请稍后重试"
+
+    async def notify_captcha(link: str) -> None:
+        await battle_record.send(
+            MessageSegment.reply(event.message_id)
+            + "查询绝区零战绩需要完成验证码，请在 3 分钟内打开链接：\n"
+            + link
+            + "\n验证完成后将自动继续查询"
+        )
+
+    _battle_record_users.add(event.user_id)
+    try:
+        api = MysAPI()
+        try:
+            data = await api.get_zzz_battle_records(
+                user,
+                uid=str(role["game_uid"]),
+                region=str(role["region"]),
+                kind=query.kind,
+                schedule_type=query.schedule_type,
+                captcha_notifier=notify_captcha,
+            )
+        finally:
+            await api.close()
+        report = build_battle_report(
+            query.kind, data, uid=str(role["game_uid"]),
+            nickname=str(role.get("nickname") or "绳匠"),
+            schedule_type=query.schedule_type,
+        )
+        try:
+            from .battle_render import render_battle_report
+
+            return MessageSegment.image(await render_battle_report(report))
+        except Exception as error:
+            logger.warning(f"绝区零战绩图片生成失败: kind={query.kind}, error={type(error).__name__}")
+            if report["empty_message"]:
+                return report["empty_message"]
+            summary = "\n".join(f"{item['label']}：{item['value']}" for item in report["metrics"])
+            return f"{report['title']}（{report['period']}）\n{summary}\n战绩已获取，图片生成失败，请稍后重试"
+    except RuntimeError as error:
+        return f"绝区零战绩查询失败：{error}"
+    except Exception as error:
+        logger.warning(f"绝区零战绩查询失败: kind={query.kind}, error={type(error).__name__}")
+        return "绝区零战绩查询失败，请稍后重试"
+    finally:
+        _battle_record_users.discard(event.user_id)
+
+
+@battle_record.handle()
+async def _handle_battle_record(event: MessageEvent):
+    message = await _query_battle_record(event)
+    await battle_record.finish(MessageSegment.reply(event.message_id) + message)
 
 
 @check.handle()
@@ -792,7 +870,7 @@ async def gen(event, uid, role_name, at_user=0):
     roles_list = player_info.get_roles_list()
     await check_role_avaliable(role_name, roles_list, event)
     role_data = player_info.get_roles_info(role_name)
-    panel_ranks = await get_panel_ranks(event, player_info_path, uid, role_name, role_data)
+    panel_ranks = await get_panel_ranks(player_info_path, uid, role_name, role_data)
     img, score = await draw_role_card(
         uid, role_data, player_info, __plugin_version__, only_cal=False, panel_ranks=panel_ranks
     )

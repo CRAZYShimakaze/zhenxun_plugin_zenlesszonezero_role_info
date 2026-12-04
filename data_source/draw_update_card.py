@@ -22,9 +22,13 @@ ROLE_TYPE_PRIORITY = {
 }
 
 
-def _role_sort_key(role: str, player_info) -> tuple[int, int]:
+def _role_sort_key(role: str, player_info) -> tuple[float, int, int]:
     role_data = player_info.get_roles_info(role)
-    return role_data["等级"], ROLE_TYPE_PRIORITY.get(role_data.get("特性"), 0)
+    return (
+        float(role_data.get("评分") or 0),
+        role_data["等级"],
+        ROLE_TYPE_PRIORITY.get(role_data.get("特性"), 0),
+    )
 
 
 async def draw_role_pic(uid: str, role_dict: dict | list, player_info):

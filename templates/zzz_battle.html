@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face { font-family: report; src: url("{{ font_uri }}"); }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; background: #191a1b; color: #f4f2e8; font-family: report, "Noto Sans CJK SC", sans-serif; }
+.panel { width: 100%; padding: 28px; background: linear-gradient(143deg,#292b2a 0%,#1a1c1c 52%,#252724 100%); }
+.top { position: relative; border-left: 6px solid #d8ff38; padding: 1px 0 3px 17px; }
+.eyebrow { color: #d8ff38; font-size: 15px; letter-spacing: 3px; }
+.title { margin: 4px 0; font-size: 36px; line-height: 1.3; }
+.period { position: absolute; right: 0; top: 8px; color: #1d2016; background: #d8ff38; font-weight: bold; padding: 5px 13px; transform: skew(-8deg); }
+.date { color: #a8ada0; font-size: 14px; margin-top: 6px; }
+.player { display: flex; justify-content: space-between; gap: 12px; color: #d4d8ce; border-bottom: 1px solid #555c4e; margin-top: 23px; padding-bottom: 13px; font-size: 16px; }
+.metrics { display: flex; gap: 8px; margin: 18px 0 20px; }
+.metric { flex: 1; min-width: 0; background: #34372f; border-bottom: 2px solid #a8c833; padding: 10px 12px; }
+.metric-name { color: #aeb7a2; font-size: 13px; }
+.metric-value { color: #f7f9e7; font-size: 20px; margin-top: 4px; overflow-wrap: anywhere; }
+.section { color: #d8ff38; font-size: 15px; letter-spacing: 2px; margin: 19px 0 9px; }
+.row { display: flex; gap: 15px; align-items: center; background: #30332e; border-left: 3px solid #a9c82e; padding: 13px 15px; margin: 8px 0; min-height: 98px; }
+.row-info { flex: 1; min-width: 0; }
+.row-title { font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.row-value { color: #d8ff38; font-size: 15px; margin-top: 5px; }
+.row-note { color: #abb0a7; font-size: 12px; margin-top: 4px; overflow-wrap: anywhere; }
+.boss { width: 48px; height: 48px; border-radius: 4px; object-fit: contain; background: #202321; }
+.avatars { display: flex; gap: 7px; justify-content: flex-end; }
+.avatar { width: 80px; min-width: 0; text-align: center; }
+.portrait { position: relative; width: 64px; height: 62px; margin: 0 auto; border-radius: 5px; overflow: hidden; background: #535c42; border-bottom: 3px solid #d2c582; }
+.portrait img { width: 100%; height: 100%; object-fit: cover; }
+.placeholder { display: flex; width: 100%; height: 100%; align-items: center; justify-content: center; font-size: 26px; color: #d8ff38; }
+.rank { position: absolute; right: 1px; top: 1px; background: #20251ddd; padding: 1px 3px; font-size: 10px; }
+.avatar-name { white-space: nowrap; font-size: 10px; margin-top: 4px; }
+.avatar-level { color: #b7bdae; font-size: 10px; }
+.empty { text-align: center; color: #adb5a3; padding: 38px 0; background: #30332e; }
+.footer { margin-top: 20px; color: #7d8577; font-size: 11px; text-align: right; letter-spacing: 1px; }
+@media (max-width: 530px) { .panel { padding: 16px; } .metrics { flex-wrap: wrap; } .metric { flex-basis: calc(50% - 4px); } .row { flex-wrap: wrap; } .row-info { flex-basis: 60%; } .avatars { justify-content: flex-start; flex-wrap: wrap; } .metric-value { font-size: 16px; } }
+</style>
+</head>
+<body>
+<main class="panel">
+  <header class="top">
+    <div class="eyebrow">{{ report.english }}</div>
+    <h1 class="title">{{ report.title }}</h1>
+    <span class="period">{{ report.period }}</span>
+    {% if report.date_range %}<div class="date">{{ report.date_range }}</div>{% endif %}
+  </header>
+  <div class="player"><span>{{ report.nickname }}</span><span>UID {{ report.uid }}</span></div>
+  {% if report.metrics %}<div class="metrics">{% for metric in report.metrics %}
+    <div class="metric"><div class="metric-name">{{ metric.label }}</div><div class="metric-value">{{ metric.value }}</div></div>
+  {% endfor %}</div>{% endif %}
+  {% if report.rows %}<div class="section">作战记录 / BATTLE LOG</div>
+    {% for row in report.rows %}<div class="row">
+      {% if row.icon %}<img class="boss" src="{{ row.icon }}" alt="">{% endif %}
+      <div class="row-info"><div class="row-title">{{ row.label }}</div><div class="row-value">{{ row.value }}</div>{% if row.note %}<div class="row-note">{{ row.note }}</div>{% endif %}</div>
+      <div class="avatars">{% for avatar in row.avatars %}<div class="avatar">
+        <div class="portrait">{% if avatar.icon %}<img src="{{ avatar.icon }}" alt="">{% else %}<span class="placeholder">{{ avatar.name[:1] }}</span>{% endif %}{% if avatar.rank != '' %}<span class="rank">{{ avatar.rank }}影</span>{% endif %}</div>
+        <div class="avatar-name">{{ avatar.name }}</div>{% if avatar.level %}<div class="avatar-level">Lv.{{ avatar.level }}</div>{% endif %}
+      </div>{% endfor %}</div>
+    </div>{% endfor %}
+  {% else %}<div class="section">作战记录 / BATTLE LOG</div><div class="empty">{{ report.empty_message }}</div>{% endif %}
+  <div class="footer">ZENLESS ZONE ZERO · BATTLE RECORD</div>
+</main>
+</body>
+</html>

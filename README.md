@@ -13,11 +13,12 @@ git clone https://github.com/CRAZYShimakaze/zhenxun_plugin_zenlesszonezero_role_
 git -C zhenxun/plugins/zenlesszonezero_role_info pull --ff-only
 ```
 
-米游社更新需支持 `get_zzz_character_details` 的 `mys_sign` 插件。
+米游社更新和战绩查询需使用支持 `get_zzz_character_details`、`get_zzz_battle_records` 的 `mys_sign` 插件，战绩图片使用 `nonebot_plugin_htmlrender` 渲染。
 
 ## 使用
 
 - 米游社更新绝区零面板（先扫码登录，更新账号下角色及当前装备）
+- 式舆 / 式舆防卫战、危局 / 危局强袭战（先扫码登录，可加「上期」，如「式舆上期」「上期危局」）
 
 - 绝区零绑定uidXXXX / 绑定绝区零uidXXXX
 - 绝区零解绑
@@ -35,6 +36,7 @@ git -C zhenxun/plugins/zenlesszonezero_role_info pull --ff-only
 
 ## 评分与排行
 
+- 面板内的「缓存排名」统计机器人缓存中的全部 UID 角色数据，包括未绑定 QQ 的缓存；曲线展示驱动盘评分分布，不受当前群成员范围限制。群聊排行命令仍按当前群成员统计。
 - 更新/刷新绝区零面板时，会重建角色评分、驱动盘榜单和毕业统计缓存。
 - 驱动盘评级中，ACE 和 MAX 都计入大毕业驱动盘，SSS 计入小毕业驱动盘。
 - `XX评分排行` 和 `XX评分榜单` 仅在群聊处理。命令实时读取群成员名片（无名片时使用昵称）、本地 QQ-UID 绑定和 UID 角色缓存中的评分，按评分降序取最多 16 人；未绑定、没有对应角色缓存或有效评分的成员会被跳过。命令不请求外部面板接口，也不持久化独立排行。
@@ -43,6 +45,7 @@ git -C zhenxun/plugins/zenlesszonezero_role_info pull --ff-only
 ## 数据与更新
 
 - 米游社更新复用扫码账号，优先使用账号内已绑定 UID；多 UID 无法确定时需先绑定。更新后重建驱动盘评分与榜单；获取失败保留旧缓存，触发验证时按提示完成验证码。
+- 战绩查询使用米游社登录账号和已绑定的绝区零 UID，展示本期或上期的挑战数据和出战阵容；支持「查询绝区零式舆」等前缀形式。
 
 - 角色面板优先读取 UID 本地缓存；首次查询或显式更新时从 Enka 获取橱窗数据。更新后会重新计算角色评分并重建驱动盘相关缓存。
 - `驱动盘导入` 命令用于查看 PC 端扫描并私聊发送 `good.json` 的操作步骤。
@@ -57,6 +60,12 @@ git -C zhenxun/plugins/zenlesszonezero_role_info pull --ff-only
 * [Enka](https://enka.network/)的玩家数据
 
 ## 更新
+
+**2026/12/04**[v0.2.14]
+
+1. 新增式舆、危局战绩图片查询，支持本期与上期
+2. 更新角色、音擎及驱动盘数据，补充挽昼与知更鸟评分，完善锋御属性展示和米游社同步
+3. 面板排名统计全部本地缓存，优化评分图标和更新图排序；缓存改用原子写入并忽略本地 user_data 数据
 
 **2026/11/25**[v0.2.13]
 
