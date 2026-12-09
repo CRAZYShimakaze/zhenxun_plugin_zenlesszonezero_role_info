@@ -127,7 +127,7 @@ def _handler(monkeypatch, user, api_result):
     renderer.render_battle_report = render_image
     for mod in (data_store, api_module, sync, renderer):
         monkeypatch.setitem(sys.modules, mod.__name__, mod)
-    source = ast.parse((ROOT / "__init__.py").read_text(encoding="utf-8"))
+    source = ast.parse((ROOT / "mys_commands.py").read_text(encoding="utf-8"))
     node = next(node for node in source.body if isinstance(node, ast.AsyncFunctionDef) and node.name == "_query_battle_record")
     class Segment:
         @staticmethod
@@ -139,7 +139,7 @@ def _handler(monkeypatch, user, api_result):
     namespace = {"__package__": package, "MessageEvent": object, "MessageSegment": Segment,
         "parse_battle_command": records.parse_battle_command, "build_battle_report": records.build_battle_report,
         "_battle_record_users": set(), "battle_record": Matcher(), "logger": SimpleNamespace(warning=lambda msg: None)}
-    exec(compile(ast.Module(body=[node], type_ignores=[]), str(ROOT / "__init__.py"), "exec"), namespace)
+    exec(compile(ast.Module(body=[node], type_ignores=[]), str(ROOT / "mys_commands.py"), "exec"), namespace)
     return namespace["_query_battle_record"], namespace, state
 
 

@@ -212,7 +212,6 @@ def draw_dmg_pic(dmg: dict[str, tuple | list]):
 async def draw_role_card(uid, data, player_info, plugin_version, only_cal, *, panel_ranks=None):
     artifact_pk = player_info.data["驱动盘榜单"]
     if not only_cal:
-        # bg_card = load_image(f"{bg_path}/背景_{data['元素']}.png", size=(1080, 1920), mode="RGBA")
         bg_card = load_image(f"{bg_path}/bg.png", size=(1080, 1920), mode="RGBA")
 
         try:
